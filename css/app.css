@@ -85,6 +85,11 @@ code { font: 13px var(--mono); background: var(--line-2); padding: 1px 6px; bord
 .note.is-new { box-shadow: inset 3px 0 0 var(--orange); }
 
 .content { padding: 26px 28px 60px; max-width: 1480px; width: 100%; margin: 0 auto; }
+.app--dashboard { display: block; min-height: 100vh; height: auto; }
+.public-dashboard { max-width: 1440px; margin: 0 auto; padding: 22px clamp(14px, 3vw, 36px) 44px; }
+.public-dashboard__nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.public-dashboard__nav .brand { padding: 0; }
+.dashboard-scope { margin: 8px 0 12px; font-size: 15px; color: var(--ink-2); }
 .tabs { display: none; }
 
 /* ---------------------------------------------------------------- заголовки страниц */

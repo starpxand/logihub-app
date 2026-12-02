@@ -55,9 +55,14 @@ function parse() {
 }
 
 function render() {
+  const { route, params } = parse();
+  if (route === "dashboard") {
+    current = null;
+    renderPublicDashboard();
+    return;
+  }
   S.tick();
   const user = S.session();
-  const { route, params } = parse();
   if (!user) {
     if (route !== "login") return go("#/login");
     document.title = "Вход · ЛогиХаб";
@@ -93,6 +98,20 @@ function render() {
   page.mount?.(content);
   bindShell(user);
   if (same) app.querySelector(".main").scrollTop = scroll;
+}
+
+function renderPublicDashboard() {
+  const page = analytics.publicView();
+  document.title = page.title;
+  app.className = "app app--dashboard";
+  app.innerHTML = `<main class="public-dashboard">
+    <header class="public-dashboard__nav">
+      <a class="brand brand--dark" href="#/">${logo()}<span>ЛогиХаб</span></a>
+      <a class="btn btn--ghost" href="#/">В приложение</a>
+    </header>
+    ${page.html}
+  </main>`;
+  page.mount(app.querySelector(".public-dashboard"));
 }
 
 function shell(user, nav, route, page) {

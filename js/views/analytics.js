@@ -9,18 +9,31 @@ const C = { blue: "#2f5bea", orange: "#ff8a3d", green: "#1f9d62", navy: "#0b1b3f
 const MONTHS = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
 let cache = null;
 
-export function view(params, user) {
+function datasetView(title, subtitle) {
+  return `
+  <div class="page-head"><div><h1>${title}</h1><p class="muted">${subtitle}</p></div>
+    <div class="actions"><div class="seg" role="group" aria-label="Год для показателей и динамики" data-period>
+      <button type="button" data-y="all" class="is-on" aria-pressed="true">Весь период</button>
+      <button type="button" data-y="2024" aria-pressed="false">2024</button>
+      <button type="button" data-y="2025" aria-pressed="false">2025</button>
+      <button type="button" data-y="2026" aria-pressed="false">2026</button></div>
+      <a class="btn btn--ghost" href="https://github.com/starpxand/logihub-dashboard" target="_blank" rel="noopener">${icon("chart", 16)} Исходники Dash</a></div></div>
+  <div data-dash><div class="kpis">${[1, 2, 3, 4].map(() => `<div class="kpi kpi--skel"></div>`).join("")}</div></div>`;
+}
+
+export function publicView() {
+  const title = "Дашборд «ЛогиХаб»";
+  return { title, html: datasetView(title, "Учебная выгрузка заказов за 2024–2026 гг."), mount };
+}
+
+export function view() {
   const live = S.kpi();
-  const html = `
-  <div class="page-head"><div><h1>Аналитика</h1><p class="muted">Дашборд ЛогиХаб: выгрузка заказов 2024–2026 гг. и живые заказы приложения ${stages([25])}</p></div>
-    <div class="actions"><div class="seg" role="tablist" data-period>
-      <button data-y="all" class="is-on">Весь период</button><button data-y="2024">2024</button><button data-y="2025">2025</button><button data-y="2026">2026</button></div>
-      <a class="btn btn--ghost" href="https://github.com/starpxand/logihub-dashboard" target="_blank" rel="noopener">${icon("chart", 16)} Дашборд на Dash</a></div></div>
-  <div data-dash><div class="kpis">${[1, 2, 3, 4].map(() => `<div class="kpi kpi--skel"></div>`).join("")}</div></div>
+  const title = "Аналитика";
+  const html = datasetView(title, `Учебная выгрузка и заказы приложения ${stages([25])}`) + `
   <section class="card"><h2>${icon("refresh")} Живые заказы приложения</h2>
     <div class="kpis kpis--inline">${kpiCard("Закрыто заказов", live.closed, `из ${live.total}`)}${kpiCard("OTIF", `${live.otif} %`, "пересчитывается при закрытии заказа", live.otif >= 90 ? "" : "warn", live.otif)}
       ${kpiCard("On Time", `${live.onTime} %`, "доставлено в срок", "", live.onTime)}${kpiCard("In Full", `${live.inFull} %`, "в полном объёме", "", live.inFull)}</div></section>`;
-  return { title: "Аналитика", crumbs: ["Отчёты"], html, mount };
+  return { title, crumbs: ["Отчёты"], html, mount };
 }
 
 async function mount(root) {
@@ -36,8 +49,13 @@ async function mount(root) {
     host.classList.remove("draw"); void host.offsetWidth; host.classList.add("draw");
     countUp(host);
   };
-  root.querySelectorAll("[data-period] button").forEach((b) => b.addEventListener("click", () => {
-    root.querySelectorAll("[data-period] button").forEach((x) => x.classList.toggle("is-on", x === b));
+  const periods = root.querySelectorAll("[data-period] button");
+  periods.forEach((b) => b.addEventListener("click", () => {
+    periods.forEach((option) => {
+      const selected = option === b;
+      option.classList.toggle("is-on", selected);
+      option.setAttribute("aria-pressed", selected);
+    });
     draw(b.dataset.y);
   }));
   draw("all");
@@ -58,7 +76,7 @@ function dashboard(d, y) {
   const otifOk = t.otif >= d.otif_target;
   return `
   <div class="kpis">
-    ${kpiCard("Заказов выполнено", t.orders.toLocaleString("ru-RU"), `отменено ${t.cancelled} (${((t.cancelled / (t.orders + t.cancelled)) * 100).toFixed(1).replace(".", ",")} %)`)}
+    ${kpiCard("Заказов в расчёте", t.orders.toLocaleString("ru-RU"), `отменено ${t.cancelled} (${((t.cancelled / (t.orders + t.cancelled)) * 100).toFixed(1).replace(".", ",")} %)`)}
     ${kpiCard("Выручка", `${fmtN(t.revenue)} ₽`, `прибыль ${fmtN(t.profit)} ₽`)}
     ${kpiCard("Рентабельность", `${((t.profit / t.revenue) * 100).toFixed(1).replace(".", ",")} %`, `затраты ${fmtN(t.cost)} ₽`)}
     ${kpiCard("OTIF", `${t.otif.toFixed(1).replace(".", ",")} %`, `цель ${d.otif_target} % · в срок ${t.on_time.toFixed(1).replace(".", ",")} %, в полном объёме ${t.in_full.toFixed(1).replace(".", ",")} %`, otifOk ? "" : "warn", t.otif)}
@@ -74,6 +92,7 @@ function dashboard(d, y) {
       ${bars({ labels: lbl, series: [{ name: "Выручка", values: months.map((m) => m.revenue), color: C.blue }, { name: "Прибыль", values: months.map((m) => m.profit), color: C.orange }] })}
       <div class="chart-legend"><span style="--c:${C.blue}">Выручка, ₽</span><span style="--c:${C.orange}">Прибыль, ₽</span></div></section>
   </div>
+  <h2 class="dashboard-scope">Срезы за весь период</h2>
   <div class="cols cols--3">
     <section class="card"><h2>${icon("pin")} Регионы по выручке</h2>${hbars({ items: d.regions.map((r) => ({ name: r.name, value: r.revenue })), unit: " ₽" })}</section>
     <section class="card"><h2>${icon("card")} Структура затрат</h2>${donut({ items: d.costs, colors: [C.navy, C.blue, C.orange, C.gray, C.red], label: "₽ затрат" })}</section>
